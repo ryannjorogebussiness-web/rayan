@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickBio Shop — Social-to-WhatsApp Storefront Platform</title>
+  <!-- Load Inter font family for crisp legibility on mobile and desktop -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN for responsive utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            brand: {
+              950: '#041d17',
+              900: '#062c22',
+              800: '#083b2e',
+              700: '#0a4f3d',
+              600: '#059669',
+              500: '#10b981',
+              400: '#34d399',
+              100: '#d1fae5',
+              50: '#ecfdf5'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Base smooth scrolling and clean mobile tap targets */
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbar for horizontal category pills on narrow screens */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+  <!-- Non-blocking toast / status notification banner (never uses alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-slate-950 text-white border-b border-slate-800/80 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Identity + Tier Badge -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button
+          id="brand-home-btn"
+          type="button"
+          class="flex items-center gap-2.5 text-left focus:outline-none group"
+          title="Return to QuickBio Shop Storefront"
+        >
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 group-hover:scale-110 transition-transform"></span>
+          <span class="font-bold text-lg tracking-tight truncate">QuickBio</span>
+        </button>
+        <span
+          id="header-tier-badge"
+          class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-slate-800 text-emerald-300 border border-slate-700 shrink-0"
+        >
+          FREE
+        </span>
+      </div>
+
+      <!-- Desktop View Switcher Tabs -->
+      <nav aria-label="Primary sections" class="hidden md:flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+        <button
+          type="button"
+          data-view-tab="storefront"
+          class="view-tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-colors"
+        >
+          Storefront
+        </button>
+        <button
+          type="button"
+          data-view-tab="admin"
+          class="view-tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-colors"
+        >
+          Seller Admin
+        </button>
+        <button
+          type="button"
+          data-view-tab="billing"
+          class="view-tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-colors"
+        >
+          Launch &amp; Billing
+        </button>
+      </nav>
+
+      <!-- Right Controls: Bag Drawer Button + Mobile Menu Button -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="open-bag-btn"
+          type="button"
+          class="relative inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition-colors shadow-sm"
+        >
+          <!-- Inline SVG shopping bag icon -->
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+          <span>Bag</span>
+          <span id="bag-count-badge" class="px-1.5 py-0.2 rounded-full bg-slate-950 text-emerald-300 text-xs font-bold">0</span>
+        </button>
+
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          class="md:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold border border-slate-700"
+          aria-expanded="false"
+          aria-controls="mobile-menu-drawer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu-drawer" class="hidden md:hidden bg-slate-900 border-t border-slate-800 px-4 py-3 space-y-2">
+      <div class="grid grid-cols-3 gap-2">
+        <button
+          type="button"
+          data-view-tab="storefront"
+          class="view-tab-btn py-2.5 px-2 rounded-xl text-xs font-bold text-center transition-colors"
+        >
+          Storefront
+        </button>
+        <button
+          type="button"
+          data-view-tab="admin"
+          class="view-tab-btn py-2.5 px-2 rounded-xl text-xs font-bold text-center transition-colors"
+        >
+          Seller Admin
+        </button>
+        <button
+          type="button"
+          data-view-tab="billing"
+          class="view-tab-btn py-2.5 px-2 rounded-xl text-xs font-bold text-center transition-colors"
+        >
+          Launch &amp; Billing
+        </button>
+      </div>
+      <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        <span>Sample Preset:</span>
+        <div class="flex items-center gap-2">
+          <button type="button" data-preset="nairobi" class="preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium">
+            Nairobi Style Hub
+          </button>
+          <button type="button" data-preset="urban" class="preset-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium">
+            Urban Bio Store
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8">
+    <!-- ==================== VIEW 1: STOREFRONT VIEW ==================== -->
+    <section id="view-storefront" class="space-y-6">
+      <!-- Hero Storefront Banner Card -->
+      <div class="rounded-3xl bg-gradient-to-br from-emerald-950 via-teal-900 to-emerald-700 text-white p-5 sm:p-8 shadow-lg border border-emerald-800/40">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="flex items-start gap-4">
+            <!-- Custom SVG Brand Mark -->
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 backdrop-blur border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
+              <svg class="w-8 h-8 text-emerald-200" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                <rect x="6" y="11" width="16" height="19" rx="3.5" fill="#f472b6" />
+                <path d="M10.5 11V8.5a3.5 3.5 0 017 0V11" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" />
+                <rect x="15" y="14" width="15" height="16" rx="3.5" fill="#34d399" />
+                <path d="M19.5 14v-2a3 3 0 016 0v2" stroke="#062c22" stroke-width="2.2" stroke-linecap="round" />
+              </svg>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+                  Link-in-Bio Storefront
+                </span>
+                <span id="store-handle-pill" class="text-xs text-emerald-100/80 font-medium">@nairobistylehub</span>
+              </div>
+              <h1 id="store-name-display" class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                Nairobi Style Hub
+              </h1>
+              <p id="store-tagline-display" class="text-sm sm:text-base text-emerald-50/90 max-w-2xl leading-relaxed">
+                Fast nationwide &amp; global dispatch • Pay via M-Pesa, Card, or Pay on Delivery • Tap items to build a WhatsApp order.
+              </p>
+            </div>
+          </div>
+
+          <!-- Currency Toggle & Quick Switchers -->
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              id="currency-toggle-btn"
+              type="button"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-emerald-50 font-bold text-sm shadow transition-colors"
+            >
+              <span id="currency-toggle-label">KES ⇄ USD</span>
+            </button>
+            <button
+              type="button"
+              data-preset="nairobi"
+              class="preset-btn px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition-colors"
+            >
+              Nairobi Style Hub
+            </button>
+            <button
+              type="button"
+              data-preset="urban"
+              class="preset-btn px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition-colors"
+            >
+              Urban Bio Store
+            </button>
+          </div>
+        </div>
+
+        <!-- Feature Badges Row -->
+        <div class="mt-6 pt-5 border-t border-white/15 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-slate-950/35 border border-white/10 text-sm font-medium">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <span>Direct WhatsApp Orders</span>
+          </div>
+          <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-slate-950/35 border border-white/10 text-sm font-medium">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-300 shrink-0"></span>
+            <span>Zero Checkout Friction</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Category Filter Bar -->
+      <div class="space-y-4">
+        <div class="relative">
+          <svg class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Search sneakers, skincare, audio, bags..."
+            aria-label="Search products"
+            class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-white border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm sm:text-base shadow-sm transition"
+          />
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Product categories">
+          <!-- Populated dynamically by JS -->
+        </div>
+
+        <!-- Results Summary Row -->
+        <div class="flex items-center justify-between text-xs sm:text-sm font-bold tracking-wide uppercase px-1">
+          <span id="items-count-label" class="text-slate-500">0 ITEMS SHOWN</span>
+          <span id="showing-currency-label" class="text-emerald-700">Showing KES</span>
+        </div>
+      </div>
+
+      <!-- Product Cards Grid -->
+      <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Empty Search / Filter State -->
+      <div id="empty-products-state" class="hidden rounded-3xl bg-white border border-slate-200 p-10 text-center space-y-3">
+        <p class="text-base font-bold text-slate-800">No products match your search or category filter</p>
+        <p class="text-sm text-slate-500">Try clearing your search keyword or switching back to "All".</p>
+        <button
+          id="reset-filters-btn"
+          type="button"
+          class="inline-flex items-center px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors"
+        >
+          Reset Filters
+        </button>
+      </div>
+
+      <!-- "POWERED BY QUICKBIO SHOP" Platform Conversion Banner -->
+      <div class="rounded-3xl bg-slate-950 text-white p-6 sm:p-8 border border-slate-800 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+        <div class="space-y-1.5 max-w-2xl">
+          <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald-400">
+            POWERED BY QUICKBIO SHOP
+          </p>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight">
+            Turn your TikTok, Instagram, or WhatsApp Status into a fast order link.
+          </h2>
+          <p class="text-sm text-slate-300">
+            Launch a clean mobile storefront in minutes, collect structured WhatsApp orders, and upgrade to Pro as your sellers grow.
+          </p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 shrink-0">
+          <button
+            id="cta-create-storefront-btn"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-sm sm:text-base shadow-md transition-colors"
+          >
+            <span>Create Your Free WhatsApp Storefront</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SELLER ADMIN DASHBOARD ==================== -->
+    <section id="view-admin" class="hidden space-y-6">
+      <!-- Admin Header & Plan Status Banner -->
+      <div class="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Platform Owner &amp; Seller Console
+            </span>
+            <span id="admin-tier-status" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+              Current Tier: FREE (Up to 6 active items)
+            </span>
+          </div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Seller Admin Dashboard</h2>
+          <p class="text-sm text-slate-600 max-w-2xl">
+            Customize your active storefront profile, manage catalog products, test Free vs. Pro tier limits, and copy your shareable link-in-bio summary. Saved automatically in your browser (<code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">localStorage</code>).
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            id="toggle-pro-tier-btn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm"
+          >
+            Switch to Pro Tier
+          </button>
+          <button
+            id="reset-demo-data-btn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm border border-slate-200 transition-colors"
+          >
+            Reset Defaults
+          </button>
+        </div>
+      </div>
+
+      <!-- Free vs. Pro Comparison Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div id="free-plan-card" class="rounded-3xl bg-white border-2 p-6 space-y-4 transition-all">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Starter Tier</span>
+              <h3 class="text-xl font-extrabold text-slate-900">QuickBio Free</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-800">$0 / mo</span>
+          </div>
+          <ul class="space-y-2 text-sm text-slate-600">
+            <li class="flex items-center gap-2">
+              <span class="text-emerald-600 font-bold">✓</span>
+              <span>Up to <strong>6 catalog items</strong> per storefront</span>
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="text-emerald-600 font-bold">✓</span>
+              <span>KES / USD toggle, category filters &amp; WhatsApp bag orders</span>
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="text-slate-400 font-bold">•</span>
+              <span>Includes <em>Powered by QuickBio Shop</em> footer badge</span>
+            </li>
+          </ul>
+        </div>
+
+        <div id="pro-plan-card" class="rounded-3xl bg-slate-950 text-white border-2 p-6 space-y-4 transition-all">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Growth Tier</span>
+              <h3 class="text-xl font-extrabold text-white">QuickBio Pro</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
+              KES 999 or $9 / mo
+            </span>
+          </div>
+          <ul class="space-y-2 text-sm text-slate-300">
+            <li class="flex items-center gap-2">
+              <span class="text-emerald-400 font-bold">✓</span>
+              <span><strong>Unlimited catalog items</strong> &amp; priority featured badges</span>
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="text-emerald-400 font-bold">✓</span>
+              <span>Custom WhatsApp order templates &amp; payment instructions</span>
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="text-emerald-400 font-bold">✓</span>
+              <span>Designed for high-volume social sellers scaling across channels</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Storefront Profile Customization Form -->
+      <div class="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Storefront Brand &amp; WhatsApp Settings</h3>
+            <p class="text-xs sm:text-sm text-slate-500">Updates immediately reflect on the live Storefront view.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-preset="nairobi" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
+              Load Nairobi Style Hub
+            </button>
+            <button type="button" data-preset="urban" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
+              Load Urban Bio Store
+            </button>
+          </div>
+        </div>
+
+        <form id="store-profile-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="input-store-name" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Storefront Name
+            </label>
+            <input
+              id="input-store-name"
+              type="text"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm"
+            />
+          </div>
+
+          <div>
+            <label for="input-store-handle" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Social Handle
+            </label>
+            <input
+              id="input-store-handle"
+              type="text"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm"
+            />
+          </div>
+
+          <div>
+            <label for="input-whatsapp-number" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Seller WhatsApp Number (International format, digits)
+            </label>
+            <input
+              id="input-whatsapp-number"
+              type="text"
+              required
+              placeholder="254712345678"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm"
+            />
+          </div>
+
+          <div>
+            <label for="input-payment-note" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Preferred Checkout / Payment Note
+            </label>
+            <input
+              id="input-payment-note"
+              type="text"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm"
+            />
+          </div>
+
+          <div class="md:col-span-2">
+            <label for="input-store-tagline" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              Bio Headline / Dispatch Promise
+            </label>
+            <input
+              id="input-store-tagline"
+              type="text"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm"
+            />
+          </div>
+
+          <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">
+            <button
+              type="submit"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-sm transition-colors"
+            >
+              Save Storefront Profile
+            </button>
+            <button
+              id="copy-bio-pitch-btn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm border border-slate-200 transition-colors"
+            >
+              Copy Bio Link Summary
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Add New Product Form + Product Inventory Table -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Add Product Panel -->
+        <div class="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-slate-900">Add Product</h3>
+            <span id="catalog-quota-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+              4 / 6 Free slots
+            </span>
+          </div>
+
+          <!-- Free Tier Quota Gate Notice (shown when on Free tier and at limit) -->
+          <div id="free-quota-gate" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 space-y-2.5">
+            <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Free Tier Product Limit Reached</p>
+            <p class="text-xs text-amber-900 leading-relaxed">
+              The Free plan supports up to 6 active products. Upgrade to <strong>QuickBio Pro</strong> to add unlimited products or remove an existing item below.
+            </p>
+            <button
+              id="gate-upgrade-btn"
+              type="button"
+              class="w-full py-2 px-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+            >
+              Unlock Unlimited Items (Pro)
+            </button>
+          </div>
+
+          <form id="add-product-form" class="space-y-3">
+            <div>
+              <label for="prod-title" class="block text-xs font-bold text-slate-600 mb-1">Product Name</label>
+              <input
+                id="prod-title"
+                type="text"
+                required
+                placeholder="e.g., Horizon Canvas Tote"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm"
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="prod-category" class="block text-xs font-bold text-slate-600 mb-1">Category</label>
+                <select
+                  id="prod-category"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm bg-white"
+                >
+                  <option value="Fashion">Fashion</option>
+                  <option value="Beauty">Beauty</option>
+                  <option value="Tech">Tech</option>
+                  <option value="Deals">Deals</option>
+                </select>
+              </div>
+              <div>
+                <label for="prod-price-kes" class="block text-xs font-bold text-slate-600 mb-1">Price (KES)</label>
+                <input
+                  id="prod-price-kes"
+                  type="number"
+                  min="50"
+                  step="10"
+                  required
+                  placeholder="1850"
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="prod-badge" class="block text-xs font-bold text-slate-600 mb-1">Stock Status</label>
+                <select
+                  id="prod-badge"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm bg-white"
+                >
+                  <option value="In Stock">In Stock</option>
+                  <option value="Limited">Limited</option>
+                </select>
+              </div>
+              <div>
+                <label for="prod-icon" class="block text-xs font-bold text-slate-600 mb-1">Visual Icon</label>
+                <select
+                  id="prod-icon"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm bg-white"
+                >
+                  <option value="shoe">Sneaker / Footwear</option>
+                  <option value="serum">Skincare / Bottle</option>
+                  <option value="audio">Audio / Headphones</option>
+                  <option value="bag">Bag / Carryall</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="prod-desc" class="block text-xs font-bold text-slate-600 mb-1">Short Selling Points</label>
+              <input
+                id="prod-desc"
+                type="text"
+                required
+                placeholder="Lightweight daily carry • Clean stitching"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-bold text-sm transition-colors"
+            >
+              + Add to Storefront
+            </button>
+          </form>
+        </div>
+
+        <!-- Product Catalog Manager List -->
+        <div class="lg:col-span-2 rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-slate-900">Active Storefront Products</h3>
+            <span id="admin-product-count" class="text-xs font-semibold text-slate-500">4 products</span>
+          </div>
+
+          <div id="admin-products-list" class="divide-y divide-slate-100">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: LAUNCH & BILLING GUIDE ==================== -->
+    <section id="view-billing" class="hidden space-y-6">
+      <!-- Platform Owner Overview Banner -->
+      <div class="rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white p-6 sm:p-8 border border-slate-800 shadow-lg space-y-3">
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">
+          QuickBio Shop Platform Owner Playbook
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          Launch, Collect Pro Subscriptions &amp; Scale Online
+        </h2>
+        <p class="text-sm sm:text-base text-slate-300 max-w-3xl leading-relaxed">
+          As the platform owner of <strong>QuickBio Shop</strong>, you provide the link-in-bio storefront tool for social sellers on TikTok, Instagram, and WhatsApp Status. Sellers send orders straight to their own WhatsApp while you collect Pro tier subscriptions via <strong>M-Pesa</strong> (Till/Paybill) or <strong>Paystack</strong>.
+        </p>
+      </div>
+
+      <!-- M-Pesa & Paystack Monetization Setup Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- M-Pesa Till / Paybill Card -->
+        <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-slate-900">M-Pesa Buy Goods Till / Paybill</h3>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Kenya Core
+            </span>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Ideal for Kenyan social sellers upgrading to <strong>QuickBio Pro</strong>. Configure your platform's M-Pesa Till or Paybill number below so sellers know exact payment details when activating Pro.
+          </p>
+
+          <div class="space-y-3 pt-1">
+            <div>
+              <label for="billing-mpesa-mode" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                M-Pesa Collection Method
+              </label>
+              <select
+                id="billing-mpesa-mode"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm bg-white"
+              >
+                <option value="Buy Goods Till">Buy Goods Till Number</option>
+                <option value="Paybill + Account">Paybill + Seller Handle Account</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="billing-mpesa-number" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Till / Paybill Number
+              </label>
+              <input
+                id="billing-mpesa-number"
+                type="text"
+                placeholder="e.g., 522522 or Till 4098123"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm"
+              />
+            </div>
+
+            <div>
+              <label for="billing-mpesa-account" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Account / Reference Instructions
+              </label>
+              <input
+                id="billing-mpesa-account"
+                type="text"
+                placeholder="e.g., PRO + @yourhandle"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Paystack Recurring / Link Checkout Card -->
+        <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-slate-900">Paystack Checkout &amp; Global Cards</h3>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+              Local + Card
+            </span>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Use a Paystack payment page or checkout link for sellers who prefer card or hosted checkout flows. Never embed secret API keys inside front-end HTML.
+          </p>
+
+          <div class="space-y-3 pt-1">
+            <div>
+              <label for="billing-paystack-url" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Paystack Pro Payment Link URL
+              </label>
+              <input
+                id="billing-paystack-url"
+                type="url"
+                placeholder="https://paystack.com/pay/quickbio-pro"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm"
+              />
+            </div>
+
+            <div>
+              <label for="billing-pro-price" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Monthly Pro Subscription Price Display
+              </label>
+              <input
+                id="billing-pro-price"
+                type="text"
+                placeholder="KES 999 / month ($9 USD)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 outline-none text-sm"
+              />
+            </div>
+
+            <div class="pt-1 flex flex-wrap gap-2">
+              <button
+                id="save-billing-btn"
+                type="button"
+                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-colors"
+              >
+                Save Billing Setup
+              </button>
+              <button
+                id="copy-billing-instructions-btn"
+                type="button"
+                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm border border-slate-200 transition-colors"
+              >
+                Copy Pro Upgrade Message
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Launch Steps Checklist -->
+      <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Go-Live Checklist for Online Sellers</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Step 1 • Hosting</span>
+            <p class="font-bold text-slate-900">Publish Single-File index.html</p>
+            <p class="text-slate-600 text-xs leading-relaxed">
+              Host <code class="bg-white px-1 py-0.5 rounded border">index.html</code> on any static web host or GitHub Pages and verify the live URL opens cleanly in an incognito browser.
+            </p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Step 2 • Bio Links</span>
+            <p class="font-bold text-slate-900">Drop Link in TikTok, IG &amp; Status</p>
+            <p class="text-slate-600 text-xs leading-relaxed">
+              Point short-form video CTAs and WhatsApp Status updates to the storefront so buyers browse, toggle KES/USD, and send structured WhatsApp orders.
+            </p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Step 3 • Pro Revenue</span>
+            <p class="font-bold text-slate-900">Collect M-Pesa &amp; Paystack Upgrades</p>
+            <p class="text-slate-600 text-xs leading-relaxed">
+              Confirm M-Pesa Till/Paybill receipts or Paystack payment confirmations before unlocking Pro tier features for subscribing sellers.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SHOPPING BAG & WHATSAPP ORDER DRAWER ==================== -->
+  <div id="bag-modal-backdrop" class="hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs flex justify-end">
+    <aside
+      id="bag-drawer"
+      aria-label="Shopping Bag and WhatsApp Checkout"
+      class="w-full max-w-md bg-white h-full shadow-2xl flex flex-col justify-between border-l border-slate-200"
+    >
+      <!-- Drawer Header -->
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Your Order Bag</h2>
+          <p id="bag-store-subtitle" class="text-xs text-slate-500">Nairobi Style Hub • Direct WhatsApp Checkout</p>
+        </div>
+        <button
+          id="close-bag-btn"
+          type="button"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm"
+          aria-label="Close bag"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Drawer Items List -->
+      <div id="bag-items-container" class="flex-1 overflow-y-auto p-5 space-y-3">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Drawer Footer: Buyer Details + WhatsApp Order Action -->
+      <div class="p-5 bg-slate-50 border-t border-slate-200 space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="buyer-name-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              Your Name
+            </label>
+            <input
+              id="buyer-name-input"
+              type="text"
+              placeholder="Amina Wanjiku"
+              class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 focus:border-emerald-500 outline-none text-xs sm:text-sm"
+            />
+          </div>
+          <div>
+            <label for="buyer-location-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              Delivery Area
+            </label>
+            <input
+              id="buyer-location-input"
+              type="text"
+              placeholder="Kilimani, Nairobi"
+              class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 focus:border-emerald-500 outline-none text-xs sm:text-sm"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-sm font-semibold text-slate-600">Estimated Total</span>
+          <span id="bag-total-display" class="text-lg font-extrabold text-slate-950">KES 0</span>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <a
+            id="whatsapp-order-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm text-center shadow transition-colors"
+          >
+            Send Order on WhatsApp →
+          </a>
+          <button
+            id="copy-whatsapp-msg-btn"
+            type="button"
+            class="w-full py-2 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs border border-slate-300 transition-colors"
+          >
+            Copy Order Message
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    /**
+     * QuickBio Shop — Single-File Application State & Rendering Logic
+     * Uses localStorage persistence with safe fallback handling.
+     */
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'quickbio_shop_state_v1';
+      const FREE_PRODUCT_LIMIT = 6;
+      const KES_TO_USD_RATE = 130; // Representative conversion rate for instant buyer display
+
+      // Clean, generic presets (no restricted depot or regional terms)
+      const PRESETS = {
+        nairobi: {
+          storeName: 'Nairobi Style Hub',
+          handle: '@nairobistylehub',
+          tagline: 'Fast nationwide & global dispatch • Pay via M-Pesa, Card, or Pay on Delivery • Tap items to build a WhatsApp order.',
+          whatsappNumber: '254712345678',
+          paymentNote: 'M-Pesa / Card / Pay on Delivery'
+        },
+        urban: {
+          storeName: 'Urban Bio Store',
+          handle: '@urbanbiostore',
+          tagline: 'Curated drops for creators & everyday movers • Instant WhatsApp order summary • Ships across East Africa & abroad.',
+          whatsappNumber: '254798765432',
+          paymentNote: 'M-Pesa / Paystack / Bank Transfer'
+        }
+      };
+
+      const DEFAULT_PRODUCTS = [
+        {
+          id: 'prod-1',
+          title: 'SprintLite Street Runner',
+          category: 'Fashion',
+          priceKes: 2600,
+          badge: 'In Stock',
+          icon: 'shoe',
+          desc: 'Cushioned sole • Everyday wear • Sizes 38–45'
+        },
+        {
+          id: 'prod-2',
+          title: 'DewDrop Barrier Serum',
+          category: 'Beauty',
+          priceKes: 1350,
+          badge: 'In Stock',
+          icon: 'serum',
+          desc: 'Lightweight daily hydration • Non-greasy finish'
+        },
+        {
+          id: 'prod-3',
+          title: 'WaveBuds Wireless Studio',
+          category: 'Tech',
+          priceKes: 2400,
+          badge: 'In Stock',
+          icon: 'audio',
+          desc: 'Clear calls + long battery life • USB-C charging'
+        },
+        {
+          id: 'prod-4',
+          title: 'Nomad Crossbody Sling',
+          category: 'Deals',
+          priceKes: 1750,
+          badge: 'In Stock',
+          icon: 'bag',
+          desc: 'Compact everyday carry • Phone, keys & wallet fit'
+        }
+      ];
+
+      const DEFAULT_STATE = {
+        activeView: 'storefront', // 'storefront' | 'admin' | 'billing'
+        activePreset: 'nairobi',
+        currency: 'KES', // 'KES' | 'USD'
+        selectedCategory: 'All',
+        searchQuery: '',
+        tier: 'FREE', // 'FREE' | 'PRO'
+        store: { ...PRESETS.nairobi },
+        products: DEFAULT_PRODUCTS.map((item) => ({ ...item })),
+        bag: {}, // { [productId]: quantity }
+        buyer: {
+          name: '',
+          location: ''
+        },
+        billing: {
+          mpesaMode: 'Buy Goods Till',
+          mpesaNumber: '',
+          mpesaAccount: 'PRO + @handle',
+          paystackUrl: '',
+          proPrice: 'KES 999 / month ($9 USD)'
+        }
+      };
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredCloneSafe(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredCloneSafe(DEFAULT_STATE),
+            ...parsed,
+            store: { ...PRESETS.nairobi, ...(parsed.store || {}) },
+            buyer: { ...DEFAULT_STATE.buyer, ...(parsed.buyer || {}) },
+            billing: { ...DEFAULT_STATE.billing, ...(parsed.billing || {}) },
+            products: Array.isArray(parsed.products) && parsed.products.length > 0
+              ? parsed.products
+              : DEFAULT_PRODUCTS.map((item) => ({ ...item })),
+            bag: parsed.bag && typeof parsed.bag === 'object' ? parsed.bag : {}
+          };
+        } catch (err) {
+          return structuredCloneSafe(DEFAULT_STATE);
+        }
+      }
+
+      function structuredCloneSafe(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('Could not save changes to browser storage.', 'error');
+        }
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        const palette =
+          type === 'error'
+            ? 'bg-rose-950 text-rose-100 border-rose-700'
+            : 'bg-slate-950 text-emerald-200 border-emerald-500/40';
+        toast.className = `px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 ${palette}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 250ms ease';
+          setTimeout(() => toast.remove(), 260);
+        }, 2600);
+      }
+
+      function copyTextFallback(text, successMessage) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(
+              () => showToast(successMessage),
+              () => execCopy(text, successMessage)
+            );
+          } else {
+            execCopy(text, successMessage);
+          }
+        } catch (err) {
+          execCopy(text, successMessage);
+        }
+      }
+
+      function execCopy(text, successMessage) {
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          showToast(successMessage);
+        } catch (err) {
+          showToast('Copy action was blocked by the browser.', 'error');
+        }
+      }
+
+      function formatPrice(priceKes) {
+        if (state.currency === 'USD') {
+          const usd = (Number(priceKes) / KES_TO_USD_RATE).toFixed(2);
+          return `$${usd}`;
+        }
+        return `KES ${Number(priceKes).toLocaleString('en-US')}`;
+      }
+
+      function renderProductIllustration(iconType) {
+        if (iconType === 'shoe') {
+          return `
+            <div class="w-full h-44 rounded-2xl bg-emerald-50/90 flex items-center justify-center relative overflow-hidden">
+              <span class="w-20 h-20 rounded-full bg-emerald-200/50 absolute -right-3 -top-3"></span>
+              <svg class="w-28 h-20 relative z-10" viewBox="0 0 120 75" fill="none" aria-hidden="true">
+                <path d="M18 46L34 26L52 35L68 20L98 37V48H18V46Z" fill="#10b981" />
+                <path d="M44 29L48 35M54 26L58 33M64 23L68 30" stroke="#064e3b" stroke-width="2.5" stroke-linecap="round" />
+                <rect x="14" y="48" width="90" height="8" rx="4" fill="#0f172a" />
+              </svg>
+            </div>`;
+        }
+        if (iconType === 'serum') {
+          return `
+            <div class="w-full h-44 rounded-2xl bg-rose-50/90 flex items-center justify-center relative overflow-hidden">
+              <span class="w-20 h-20 rounded-full bg-rose-200/50 absolute -left-3 -bottom-3"></span>
+              <svg class="w-28 h-24 relative z-10" viewBox="0 0 120 80" fill="none" aria-hidden="true">
+                <rect x="42" y="14" width="12" height="8" rx="2" fill="#334155" />
+                <rect x="33" y="22" width="30" height="44" rx="7" fill="#fb7185" />
+                <rect x="37" y="34" width="22" height="16" rx="3" fill="#ffe4e6" />
+                <circle cx="78" cy="54" r="12" fill="#fda4af" />
+              </svg>
+            </div>`;
+        }
+        if (iconType === 'audio') {
+          return `
+            <div class="w-full h-44 rounded-2xl bg-indigo-50/90 flex items-center justify-center relative overflow-hidden">
+              <span class="w-20 h-20 rounded-full bg-indigo-200/50 absolute -left-3 -bottom-3"></span>
+              <svg class="w-28 h-24 relative z-10" viewBox="0 0 120 80" fill="none" aria-hidden="true">
+                <path d="M32 52V42a28 28 0 0156 0v10" stroke="#0f172a" stroke-width="5" stroke-linecap="round" />
+                <rect x="24" y="42" width="14" height="22" rx="6" fill="#4f46e5" />
+                <rect x="82" y="42" width="14" height="22" rx="6" fill="#4f46e5" />
+              </svg>
+            </div>`;
+        }
+        return `
+          <div class="w-full h-44 rounded-2xl bg-amber-50/90 flex items-center justify-center relative overflow-hidden">
+            <span class="w-20 h-20 rounded-full bg-amber-200/60 absolute -left-3 -top-3"></span>
+            <svg class="w-28 h-24 relative z-10" viewBox="0 0 120 80" fill="none" aria-hidden="true">
+              <path d="M44 28v-5a16 16 0 0132 0v5" stroke="#92400e" stroke-width="4" stroke-linecap="round" />
+              <rect x="28" y="28" width="64" height="38" rx="9" fill="#d97706" />
+              <rect x="52" y="42" width="16" height="6" rx="2" fill="#fef3c7" />
+            </svg>
+          </div>`;
+      }
+
+      function renderAll() {
+        renderHeaderAndViews();
+        renderStorefront();
+        renderAdmin();
+        renderBilling();
+        renderBagDrawer();
+      }
+
+      function renderHeaderAndViews() {
+        const tierBadge = document.getElementById('header-tier-badge');
+        if (tierBadge) {
+          tierBadge.textContent = state.tier;
+          tierBadge.className =
+            state.tier === 'PRO'
+              ? 'px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-emerald-400/20 text-emerald-300 border border-emerald-400/40 shrink-0'
+              : 'px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-slate-800 text-emerald-300 border border-slate-700 shrink-0';
+        }
+
+        document.querySelectorAll('.view-tab-btn').forEach((btn) => {
+          const isActive = btn.dataset.viewTab === state.activeView;
+          btn.className = btn.className
+            .split(' ')
+            .filter((c) => !['bg-emerald-500', 'text-slate-950', 'text-slate-300', 'hover:text-white', 'bg-slate-800'].includes(c))
+            .join(' ');
+          if (isActive) {
+            btn.classList.add('bg-emerald-500', 'text-slate-950');
+          } else {
+            btn.classList.add('text-slate-300', 'hover:text-white');
+          }
+        });
+
+        document.getElementById('view-storefront').classList.toggle('hidden', state.activeView !== 'storefront');
+        document.getElementById('view-admin').classList.toggle('hidden', state.activeView !== 'admin');
+        document.getElementById('view-billing').classList.toggle('hidden', state.activeView !== 'billing');
+      }
+
+      function renderStorefront() {
+        document.getElementById('store-name-display').textContent = state.store.storeName;
+        document.getElementById('store-handle-pill').textContent = state.store.handle;
+        document.getElementById('store-tagline-display').textContent = state.store.tagline;
+        document.getElementById('currency-toggle-label').textContent =
+          state.currency === 'KES' ? 'KES ⇄ USD' : 'USD ⇄ KES';
+        document.getElementById('showing-currency-label').textContent = `Showing ${state.currency}`;
+
+        // Category pills
+        const categories = ['All', 'Fashion', 'Beauty', 'Tech', 'Deals'];
+        const pillsContainer = document.getElementById('category-pills');
+        pillsContainer.innerHTML = categories
+          .map((cat) => {
+            const active = state.selectedCategory === cat;
+            return `
+              <button
+                type="button"
+                data-category="${cat}"
+                class="category-pill-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-colors ${
+                  active
+                    ? 'bg-slate-950 text-white shadow-xs'
+                    : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                }"
+              >
+                ${cat}
+              </button>`;
+          })
+          .join('');
+
+        // Filter products by category & search query
+        const query = state.searchQuery.trim().toLowerCase();
+        const filtered = state.products.filter((item) => {
+          const matchesCat = state.selectedCategory === 'All' || item.category === state.selectedCategory;
+          const matchesQuery =
+            !query ||
+            item.title.toLowerCase().includes(query) ||
+            item.desc.toLowerCase().includes(query) ||
+            item.category.toLowerCase().includes(query);
+          return matchesCat && matchesQuery;
+        });
+
+        document.getElementById('items-count-label').textContent = `${filtered.length} ITEMS SHOWN`;
+
+        const grid = document.getElementById('products-grid');
+        const emptyState = document.getElementById('empty-products-state');
+
+        if (filtered.length === 0) {
+          grid.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+        grid.innerHTML = filtered
+          .map((item) => {
+            const qtyInBag = state.bag[item.id] || 0;
+            return `
+              <article class="bg-white rounded-3xl border border-slate-200/90 p-4 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                  <div class="relative">
+                    ${renderProductIllustration(item.icon)}
+                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/90 text-slate-800 shadow-2xs">
+                      ${escapeHtml(item.category)}
+                    </span>
+                    <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                      ${escapeHtml(item.badge)}
+                    </span>
+                  </div>
+
+                  <div class="space-y-1 px-1">
+                    <h3 class="font-bold text-base sm:text-[17px] text-slate-900 leading-snug line-clamp-1">
+                      ${escapeHtml(item.title)}
+                    </h3>
+                    <p class="text-xs sm:text-sm text-slate-500 leading-relaxed line-clamp-2">
+                      ${escapeHtml(item.desc)}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="px-1 pt-1 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-base sm:text-lg font-extrabold text-slate-950">${formatPrice(item.priceKes)}</span>
+                    ${
+                      qtyInBag > 0
+                        ? `<span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${qtyInBag} in bag</span>`
+                        : ''
+                    }
+                  </div>
+                  <button
+                    type="button"
+                    data-add-product="${item.id}"
+                    class="add-to-bag-btn w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-emerald-600 text-white font-bold text-sm transition-colors"
+                  >
+                    + Add to Bag
+                  </button>
+                </div>
+              </article>`;
+          })
+          .join('');
+      }
+
+      function renderAdmin() {
+        const isPro = state.tier === 'PRO';
+        const totalProducts = state.products.length;
+        const atFreeLimit = !isPro && totalProducts >= FREE_PRODUCT_LIMIT;
+
+        document.getElementById('admin-tier-status').textContent = isPro
+          ? 'Current Tier: PRO (Unlimited items)'
+          : `Current Tier: FREE (Up to ${FREE_PRODUCT_LIMIT} active items)`;
+
+        const toggleTierBtn = document.getElementById('toggle-pro-tier-btn');
+        toggleTierBtn.textContent = isPro ? 'Switch to Free Tier' : 'Upgrade to Pro Tier';
+        toggleTierBtn.className = isPro
+          ? 'px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm border border-slate-200 transition-colors'
+          : 'px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-sm transition-colors';
+
+        const freeCard = document.getElementById('free-plan-card');
+        const proCard = document.getElementById('pro-plan-card');
+        freeCard.classList.toggle('border-emerald-500', !isPro);
+        freeCard.classList.toggle('border-slate-200', isPro);
+        proCard.classList.toggle('border-emerald-400', isPro);
+        proCard.classList.toggle('border-slate-800', !isPro);
+
+        document.getElementById('catalog-quota-badge').textContent = isPro
+          ? `${totalProducts} / Unlimited`
+          : `${totalProducts} / ${FREE_PRODUCT_LIMIT} Free slots`;
+
+        document.getElementById('free-quota-gate').classList.toggle('hidden', !atFreeLimit);
+        document.getElementById('admin-product-count').textContent = `${totalProducts} ${totalProducts === 1 ? 'product' : 'products'}`;
+
+        // Sync form inputs
+        document.getElementById('input-store-name').value = state.store.storeName;
+        document.getElementById('input-store-handle').value = state.store.handle;
+        document.getElementById('input-whatsapp-number').value = state.store.whatsappNumber;
+        document.getElementById('input-payment-note').value = state.store.paymentNote;
+        document.getElementById('input-store-tagline').value = state.store.tagline;
+
+        // Render product list in admin
+        const listEl = document.getElementById('admin-products-list');
+        listEl.innerHTML = state.products
+          .map(
+            (item) => `
+            <div class="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="space-y-0.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-sm text-slate-900">${escapeHtml(item.title)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">${escapeHtml(item.category)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">${escapeHtml(item.badge)}</span>
+                </div>
+                <p class="text-xs text-slate-500">${escapeHtml(item.desc)}</p>
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-3">
+                <span class="font-extrabold text-sm text-slate-900">${formatPrice(item.priceKes)}</span>
+                <button
+                  type="button"
+                  data-delete-product="${item.id}"
+                  class="delete-product-btn px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs border border-rose-200 transition-colors"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>`
+          )
+          .join('');
+      }
+
+      function renderBilling() {
+        document.getElementById('billing-mpesa-mode').value = state.billing.mpesaMode || 'Buy Goods Till';
+        document.getElementById('billing-mpesa-number').value = state.billing.mpesaNumber || '';
+        document.getElementById('billing-mpesa-account').value = state.billing.mpesaAccount || '';
+        document.getElementById('billing-paystack-url').value = state.billing.paystackUrl || '';
+        document.getElementById('billing-pro-price').value = state.billing.proPrice || 'KES 999 / month ($9 USD)';
+      }
+
+      function renderBagDrawer() {
+        document.getElementById('bag-store-subtitle').textContent = `${state.store.storeName} • Direct WhatsApp Checkout`;
+
+        const entries = Object.entries(state.bag)
+          .map(([id, qty]) => {
+            const product = state.products.find((p) => p.id === id);
+            return product && qty > 0 ? { product, qty } : null;
+          })
+          .filter(Boolean);
+
+        const totalQty = entries.reduce((sum, entry) => sum + entry.qty, 0);
+        document.getElementById('bag-count-badge').textContent = String(totalQty);
+
+        const totalKes = entries.reduce((sum, entry) => sum + entry.product.priceKes * entry.qty, 0);
+        document.getElementById('bag-total-display').textContent = formatPrice(totalKes);
+
+        const container = document.getElementById('bag-items-container');
+        if (entries.length === 0) {
+          container.innerHTML = `
+            <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-8 text-center space-y-2">
+              <p class="text-sm font-bold text-slate-800">Your order bag is empty</p>
+              <p class="text-xs text-slate-500">Tap "+ Add to Bag" on any item to build a WhatsApp order.</p>
+            </div>`;
+        } else {
+          container.innerHTML = entries
+            .map(
+              ({ product, qty }) => `
+              <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-slate-200">
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(product.title)}</p>
+                  <p class="text-xs text-slate-500">${formatPrice(product.priceKes)} each</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    data-qty-delta="-1"
+                    data-product-id="${product.id}"
+                    class="qty-btn w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs"
+                    aria-label="Decrease quantity"
+                  >
+                    −
+                  </button>
+                  <span class="w-6 text-center text-xs font-extrabold">${qty}</span>
+                  <button
+                    type="button"
+                    data-qty-delta="1"
+                    data-product-id="${product.id}"
+                    class="qty-btn w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs"
+                    aria-label="Increase quantity"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>`
+            )
+            .join('');
+        }
+
+        const buyerNameInput = document.getElementById('buyer-name-input');
+        const buyerLocInput = document.getElementById('buyer-location-input');
+        if (document.activeElement !== buyerNameInput) {
+          buyerNameInput.value = state.buyer.name || '';
+        }
+        if (document.activeElement !== buyerLocInput) {
+          buyerLocInput.value = state.buyer.location || '';
+        }
+
+        const orderMessage = buildWhatsAppOrderMessage(entries, totalKes);
+        const cleanPhone = (state.store.whatsappNumber || '254712345678').replace(/\D/g, '');
+        const waLink = document.getElementById('whatsapp-order-link');
+        waLink.href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(orderMessage)}`;
+      }
+
+      function buildWhatsAppOrderMessage(entries, totalKes) {
+        const lines = [
+          `Hello ${state.store.storeName} (${state.store.handle}), I'd like to place an order via QuickBio Shop:`
+        ];
+        if (entries.length === 0) {
+          lines.push('• [No items selected yet]');
+        } else {
+          entries.forEach(({ product, qty }) => {
+            lines.push(`• ${qty}x ${product.title} (${formatPrice(product.priceKes * qty)})`);
+          });
+        }
+        lines.push(`Total: ${formatPrice(totalKes)}`);
+        if (state.buyer.name) lines.push(`Name: ${state.buyer.name}`);
+        if (state.buyer.location) lines.push(`Delivery: ${state.buyer.location}`);
+        lines.push(`Payment preference: ${state.store.paymentNote}`);
+        return lines.join('\n');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function applyPreset(presetKey) {
+        const preset = PRESETS[presetKey];
+        if (!preset) return;
+        state.activePreset = presetKey;
+        state.store = { ...preset };
+        saveState();
+        renderAll();
+        showToast(`Loaded "${preset.storeName}" storefront preset.`);
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      document.querySelectorAll('.view-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeView = btn.dataset.viewTab;
+          document.getElementById('mobile-menu-drawer').classList.add('hidden');
+          document.getElementById('mobile-menu-btn').setAttribute('aria-expanded', 'false');
+          saveState();
+          renderHeaderAndViews();
+        });
+      });
+
+      document.getElementById('brand-home-btn').addEventListener('click', () => {
+        state.activeView = 'storefront';
+        saveState();
+        renderHeaderAndViews();
+      });
+
+      document.getElementById('mobile-menu-btn').addEventListener('click', (e) => {
+        const drawer = document.getElementById('mobile-menu-drawer');
+        const isHidden = drawer.classList.contains('hidden');
+        drawer.classList.toggle('hidden', !isHidden);
+        e.currentTarget.setAttribute('aria-expanded', String(isHidden));
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+
+      document.getElementById('currency-toggle-btn').addEventListener('click', () => {
+        state.currency = state.currency === 'KES' ? 'USD' : 'KES';
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderStorefront();
+      });
+
+      document.getElementById('category-pills').addEventListener('click', (e) => {
+        const pill = e.target.closest('.category-pill-btn');
+        if (!pill) return;
+        state.selectedCategory = pill.dataset.category;
+        renderStorefront();
+      });
+
+      document.getElementById('reset-filters-btn').addEventListener('click', () => {
+        state.selectedCategory = 'All';
+        state.searchQuery = '';
+        document.getElementById('search-input').value = '';
+        renderStorefront();
+      });
+
+      document.getElementById('products-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.add-to-bag-btn');
+        if (!btn) return;
+        const prodId = btn.dataset.addProduct;
+        state.bag[prodId] = (state.bag[prodId] || 0) + 1;
+        saveState();
+        renderStorefront();
+        renderBagDrawer();
+        const product = state.products.find((p) => p.id === prodId);
+        showToast(`Added "${product ? product.title : 'item'}" to bag.`);
+      });
+
+      document.getElementById('cta-create-storefront-btn').addEventListener('click', () => {
+        state.activeView = 'admin';
+        saveState();
+        renderHeaderAndViews();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Bag Drawer open / close / quantity / buyer inputs
+      document.getElementById('open-bag-btn').addEventListener('click', () => {
+        renderBagDrawer();
+        document.getElementById('bag-modal-backdrop').classList.remove('hidden');
+      });
+
+      document.getElementById('close-bag-btn').addEventListener('click', () => {
+        document.getElementById('bag-modal-backdrop').classList.add('hidden');
+      });
+
+      document.getElementById('bag-modal-backdrop').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) {
+          e.currentTarget.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('bag-items-container').addEventListener('click', (e) => {
+        const btn = e.target.closest('.qty-btn');
+        if (!btn) return;
+        const id = btn.dataset.productId;
+        const delta = Number(btn.dataset.qtyDelta);
+        const nextQty = (state.bag[id] || 0) + delta;
+        if (nextQty <= 0) {
+          delete state.bag[id];
+        } else {
+          state.bag[id] = nextQty;
+        }
+        saveState();
+        renderStorefront();
+        renderBagDrawer();
+      });
+
+      document.getElementById('buyer-name-input').addEventListener('input', (e) => {
+        state.buyer.name = e.target.value;
+        saveState();
+        renderBagDrawer();
+      });
+
+      document.getElementById('buyer-location-input').addEventListener('input', (e) => {
+        state.buyer.location = e.target.value;
+        saveState();
+        renderBagDrawer();
+      });
+
+      document.getElementById('copy-whatsapp-msg-btn').addEventListener('click', () => {
+        const entries = Object.entries(state.bag)
+          .map(([id, qty]) => {
+            const product = state.products.find((p) => p.id === id);
+            return product && qty > 0 ? { product, qty } : null;
+          })
+          .filter(Boolean);
+        const totalKes = entries.reduce((sum, entry) => sum + entry.product.priceKes * entry.qty, 0);
+        const msg = buildWhatsAppOrderMessage(entries, totalKes);
+        copyTextFallback(msg, 'WhatsApp order message copied.');
+      });
+
+      // Admin actions
+      function toggleTier() {
+        state.tier = state.tier === 'FREE' ? 'PRO' : 'FREE';
+        saveState();
+        renderAll();
+        showToast(`Switched platform demo tier to ${state.tier}.`);
+      }
+
+      document.getElementById('toggle-pro-tier-btn').addEventListener('click', toggleTier);
+      document.getElementById('gate-upgrade-btn').addEventListener('click', toggleTier);
+
+      document.getElementById('reset-demo-data-btn').addEventListener('click', () => {
+        state = structuredCloneSafe(DEFAULT_STATE);
+        document.getElementById('search-input').value = '';
+        saveState();
+        renderAll();
+        showToast('Restored default QuickBio Shop demo data.');
+      });
+
+      document.getElementById('store-profile-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.store.storeName = document.getElementById('input-store-name').value.trim() || PRESETS.nairobi.storeName;
+        state.store.handle = document.getElementById('input-store-handle').value.trim() || PRESETS.nairobi.handle;
+        state.store.whatsappNumber =
+          document.getElementById('input-whatsapp-number').value.trim() || PRESETS.nairobi.whatsappNumber;
+        state.store.paymentNote =
+          document.getElementById('input-payment-note').value.trim() || PRESETS.nairobi.paymentNote;
+        state.store.tagline = document.getElementById('input-store-tagline').value.trim() || PRESETS.nairobi.tagline;
+        saveState();
+        renderAll();
+        showToast('Storefront profile saved.');
+      });
+
+      document.getElementById('copy-bio-pitch-btn').addEventListener('click', () => {
+        const summary = `${state.store.storeName} (${state.store.handle}) — ${state.store.tagline} Order on WhatsApp: https://wa.me/${(state.store.whatsappNumber || '').replace(/\D/g, '')}`;
+        copyTextFallback(summary, 'Bio link summary copied.');
+      });
+
+      document.getElementById('add-product-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (state.tier === 'FREE' && state.products.length >= FREE_PRODUCT_LIMIT) {
+          showToast(`Free tier limit is ${FREE_PRODUCT_LIMIT} items. Upgrade to Pro for unlimited items.`, 'error');
+          renderAdmin();
+          return;
+        }
+
+        const title = document.getElementById('prod-title').value.trim();
+        const category = document.getElementById('prod-category').value;
+        const priceKes = Number(document.getElementById('prod-price-kes').value);
+        const badge = document.getElementById('prod-badge').value;
+        const icon = document.getElementById('prod-icon').value;
+        const desc = document.getElementById('prod-desc').value.trim();
+
+        if (!title || !Number.isFinite(priceKes) || priceKes <= 0 || !desc) {
+          showToast('Please enter valid product details and a positive KES price.', 'error');
+          return;
+        }
+
+        const newItem = {
+          id: `prod-${Date.now()}`,
+          title,
+          category,
+          priceKes: Math.round(priceKes),
+          badge,
+          icon,
+          desc
+        };
+
+        state.products.unshift(newItem);
+        saveState();
+        e.target.reset();
+        renderAll();
+        showToast(`Added "${title}" to storefront.`);
+      });
+
+      document.getElementById('admin-products-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('.delete-product-btn');
+        if (!btn) return;
+        const id = btn.dataset.deleteProduct;
+        state.products = state.products.filter((item) => item.id !== id);
+        delete state.bag[id];
+        saveState();
+        renderAll();
+        showToast('Product removed from storefront.');
+      });
+
+      // Billing setup actions
+      document.getElementById('save-billing-btn').addEventListener('click', () => {
+        state.billing = {
+          mpesaMode: document.getElementById('billing-mpesa-mode').value,
+          mpesaNumber: document.getElementById('billing-mpesa-number').value.trim(),
+          mpesaAccount: document.getElementById('billing-mpesa-account').value.trim(),
+          paystackUrl: document.getElementById('billing-paystack-url').value.trim(),
+          proPrice: document.getElementById('billing-pro-price').value.trim() || 'KES 999 / month ($9 USD)'
+        };
+        saveState();
+        showToast('Launch & billing payment settings saved.');
+      });
+
+      document.getElementById('copy-billing-instructions-btn').addEventListener('click', () => {
+        const b = state.billing;
+        const parts = [
+          `Upgrade to QuickBio Shop Pro (${b.proPrice || 'KES 999 / month ($9 USD)'}):`
+        ];
+        if (b.mpesaNumber) {
+          parts.push(`• M-Pesa (${b.mpesaMode}): ${b.mpesaNumber} | Ref: ${b.mpesaAccount || 'PRO'}`);
+        }
+        if (b.paystackUrl) {
+          parts.push(`• Paystack Checkout: ${b.paystackUrl}`);
+        }
+        if (parts.length === 1) {
+          parts.push('• Configure your Till/Paybill number or Paystack link in Launch & Billing.');
+        }
+        copyTextFallback(parts.join('\n'), 'Pro upgrade instructions copied.');
+      });
+
+      // Initial render on load
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
